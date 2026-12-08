@@ -3,12 +3,12 @@
 A 2D pixel-art run-and-gun in the spirit of classic arcade shooters, with RPG progression and
 local two-player co-op. Built with **Godot 4.7** and statically typed **GDScript**.
 
-Fight through a series of zones — a green park, an industrial plant, a neon bar street at night and a
-vertical basement shaft — each with its own enemies, traps and boss. Levels are layered: floors, ladders
+Fight through a series of zones — a green park, an industrial plant, a neon bar street at night, a
+vertical basement shaft and a research lab — each with its own enemies, traps and boss. Levels are layered: floors, ladders
 and gaps connect multiple routes, and most segments force a detour (drop down, clear a lower floor,
 climb back up) instead of a straight run to the right.
 
-**Status:** 4 of 23 planned stages are playable. See the **[roadmap](ROADMAP.md)** for what is done
+**Status:** 5 of 23 planned stages are playable. See the **[roadmap](ROADMAP.md)** for what is done
 and what comes next.
 
 > **About the graphics in this repository**
@@ -93,7 +93,7 @@ The project starts on the main menu (`scenes/ui/main_menu.tscn`).
 
 ## Tests
 
-The project has a plugin-free behaviour test suite (`tests/`, 100+ suites, ~44,000 checks). Tests
+The project has a plugin-free behaviour test suite (`tests/`, 56 suites, ~52,000 checks). Tests
 instantiate real scenes, simulate input and step physics frames, so they catch problems static checks
 miss — wrong collision layers, broken jump arcs, stuck AI states, levels that can no longer be
 completed.

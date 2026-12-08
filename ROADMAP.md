@@ -8,7 +8,7 @@ on a single difficulty. Harder difficulties are planned as add-ons that reuse th
 The whole progression curve (levels, XP, enemy scaling, rewards, gear prices) is already tuned for
 all 23 stages.
 
-**Status:** 4 of 23 stages playable · core systems complete · ~44,000 automated test checks.
+**Status:** 5 of 23 stages playable · core systems complete · ~52,000 automated test checks.
 
 ---
 
@@ -41,13 +41,14 @@ all 23 stages.
 | 2 | Industrial zone | Horizontal, layered | Machine operator (crane claw) |
 | 3 | Bar street (neon night) | Horizontal, layered | Unicycle mech |
 | 4 | Basement shaft | **Vertical climb** | Skull (laser sweeps) |
+| 5 | Research lab | Horizontal, layered, locked mini-boss room | Biopod (flying laser sweeps) |
 
 Each stage has six enemy types of its own, and every stage after the first adds new enemy behaviours
 (lungers, leapers, armoured brutes, hovering drones, ...). Supporting work done along the way:
 
 - **Layered levels**: floors, ladders, gaps, and routes that force detours.
 - **Traps**: hydraulic presses, blast gates, conveyor belts, breakable crates, explosive barrels that
-  chain-react.
+  chain-react, spike traps, gas capsules, and arena doors that lock you in with a mini-boss.
 - **Generated levels**: levels are generated from grid maps by a path checker, which proves every stage
   can be completed and that the forced detours really are forced.
 - **Map painter**: a pixel-image tool for drawing level segments by hand.
@@ -60,7 +61,7 @@ Each stage has six enemy types of its own, and every stage after the first adds 
 
 ## 🔜 Next
 
-### Stages 5–23 (step 6, continued)
+### Stages 6–23 (step 6, continued)
 
 Each new stage follows the same recipe:
 
@@ -96,8 +97,9 @@ Notes:
 
 ### Content backlog
 
-- **Status effects**: the system is in place (damage over time, slow, paralysis, gear resistances).
-  Still to do: actual poison/burn/shock effects, weapons that apply them, and HUD and visual feedback.
+- **Status effects**: the system is in place (damage over time, slow, paralysis, gear resistances),
+  and poison (stage 5) has HUD and visual feedback. Still to do: burn/shock effects and weapons that
+  apply them.
 - **More gear**: armour tiers 4–8 (icons already available), trinket-slot items, and more weapons
   (ten hand-held gun sprites to choose from).
 - **Art polish**: diagonal-firing frames for the stage 2 gunner, which currently fires diagonally
