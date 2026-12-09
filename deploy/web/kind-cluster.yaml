@@ -1,0 +1,11 @@
+# Local kind cluster for the web build: NodePort 30090 is reachable at http://localhost:8090.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: zonebreaker
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30090
+        hostPort: 8090
+        listenAddress: "127.0.0.1"
+        protocol: TCP

@@ -5,14 +5,17 @@
 # Python
 __pycache__/
 
-# 原始素材包（CraftPix 等）：只作为素材来源放在本地，不进仓库。
-# 授权禁止再分发源文件，游戏里实际用到的那些会另外整理进 skins/<包名>/。
+# Raw third-party asset packs (CraftPix etc.): local source material only, never committed.
+# Their licenses forbid redistributing the source files; what the game uses is generated into skins/<pack>/.
 art_in/
 
-# 第 D 步的像素图预览：生成出来的场景和截图，随时重做，不进仓库
+# Map painter previews: generated scene and screenshots, rebuilt at will
 scenes/map_preview.tscn
 art_src/maps/preview/
 
-# AI 助手的项目说明：只留在本地，不进仓库（2026-11）
+# AI assistant project notes: local only (2026-11)
 CLAUDE.md
 AGENTS.md
+
+# Web export output (deploy/web/deploy.ps1)
+/build/

@@ -63,6 +63,17 @@ func test_the_title_asks_how_many_are_playing() -> void:
 	check("and it is the first seat's turn", menu.seat() == 0)
 
 
+func test_the_web_build_has_no_quit() -> void:
+	MainMenu.on_web = true
+	await open_menu()
+	var items: Array = menu._menu._items
+	check("in a browser the title has only the two player choices", items == ["1 PLAYER", "2 PLAYERS"], str(items))
+	await choose(1)
+	MainMenu.on_web = false
+	check("and the last row still starts a two-player game", menu.page() == MainMenu.Page.SOURCE
+		and Session.player_count == 2, "%d players" % Session.player_count)
+
+
 func test_two_players_each_get_a_turn() -> void:
 	await open_menu()
 	await choose(1)

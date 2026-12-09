@@ -52,6 +52,10 @@ var _doomed: PlayerProgress
 var _loaded: Array[int] = []
 var _setup: SetupScreen
 ## The text of the list rows (four per row); scrolling changes their content instead of laying out nodes again.
+## True in the browser build. A web page may not close the tab the player opened, so the title has no QUIT there
+## (the player just closes the tab). A static variable so tests, which always run on the desktop, can switch it.
+static var on_web := OS.has_feature("web")
+
 var _row_labels: Array[Array] = []
 var _scroll_mark: Label
 
@@ -151,7 +155,7 @@ func _show(page_: Page) -> void:
 	match page_:
 		Page.TITLE:
 			_draw_title(screen)
-			_lay_out(["1 PLAYER", "2 PLAYERS", "QUIT"], screen, 186.0, "SPACE OR A TO START")
+			_lay_out(title_items(), screen, 186.0, "SPACE OR A TO START")
 		Page.SOURCE:
 			_heading("PLAYER %d" % (_seat + 1), screen)
 			_lay_out(["NEW CHARACTER", "LOAD CHARACTER", "BACK"], screen, 150.0, "A CHOOSE    B BACK")
@@ -184,6 +188,14 @@ func _screen() -> Vector2:
 	return Vector2(
 		ProjectSettings.get_setting("display/window/size/viewport_width", 640),
 		ProjectSettings.get_setting("display/window/size/viewport_height", 360))
+
+
+## The title page's choices: QUIT only where the game can actually quit (not in a browser).
+static func title_items() -> Array[String]:
+	var items: Array[String] = ["1 PLAYER", "2 PLAYERS"]
+	if not on_web:
+		items.append("QUIT")
+	return items
 
 
 func _draw_title(screen: Vector2) -> void:
@@ -312,7 +324,7 @@ static func saved_text(stamp: String) -> String:
 func _on_chosen(index: int) -> void:
 	match _page:
 		Page.TITLE:
-			if index == 2:
+			if title_items()[index] == "QUIT":
 				get_tree().quit()
 				return
 			Session.set_player_count(index + 1)
