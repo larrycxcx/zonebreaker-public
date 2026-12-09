@@ -23,6 +23,7 @@ Sfx="*res://scripts/audio/sfx.gd"
 Music="*res://scripts/audio/music.gd"
 Progress="*res://scripts/rpg/progress.gd"
 Session="*res://scripts/session.gd"
+TouchControls="*res://scripts/ui/touch_controls.gd"
 
 [display]
 

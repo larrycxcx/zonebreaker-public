@@ -62,6 +62,7 @@ const SUITES := {
 	"clear": "res://tests/test_clear.gd",
 	"shop": "res://tests/test_shop.gd",
 	"status": "res://tests/test_status.gd",
+	"touch": "res://tests/test_touch.gd",
 	"audio": "res://tests/test_audio.gd",
 }
 

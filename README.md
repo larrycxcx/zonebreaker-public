@@ -64,6 +64,8 @@ and what comes next.
 - **Swappable skin packs**: all visuals, effects, music and sound go through a skin-pack layer, so
   swapping art never changes game rules (enforced by tests).
 - **Character roster saves**, three playable characters, stage select and unlocks.
+- **Plays in the browser**: a web build served from a local Kubernetes cluster, with on-screen touch
+  controls on phones and tablets.
 
 ## Running
 
@@ -91,9 +93,24 @@ The project starts on the main menu (`scenes/ui/main_menu.tscn`).
 | Ultimate | K | Y |
 | Pause | Esc | Start |
 
+### Touch controls
+
+On a touch screen (phones and tablets, in the web build) on-screen controls appear: a floating stick on
+the left for moving and aiming, and buttons on the right labelled with what they do — JUMP and FIRE,
+plus icons for switching weapon, ultimate, sprint and prone, and a pause button. In menus they turn
+into OK and BACK, with delete on the save list and sell / tab buttons in the shop. They hide as soon
+as a keyboard or gamepad is used, and never show on a desktop without a touch screen.
+
+### Web build
+
+The game also runs in the browser. `deploy/web/deploy.ps1` exports it, builds an nginx image and
+deploys it to a local [kind](https://kind.sigs.k8s.io/) cluster at http://localhost:8090 — see
+[deploy/web/README.md](deploy/web/README.md). It needs the Godot export templates, Docker, `kind`
+and `kubectl`.
+
 ## Tests
 
-The project has a plugin-free behaviour test suite (`tests/`, 56 suites, ~52,000 checks). Tests
+The project has a plugin-free behaviour test suite (`tests/`, 57 suites, ~52,000 checks). Tests
 instantiate real scenes, simulate input and step physics frames, so they catch problems static checks
 miss — wrong collision layers, broken jump arcs, stuck AI states, levels that can no longer be
 completed.
@@ -120,6 +137,7 @@ failure, and each test has a 60-second watchdog.
 | `progression/` | Balance data (`balance.tres`) |
 | `skins/<pack>/` | Skin packs: sprites, tiles, effects, HUD, music, sound |
 | `tools/` | Python asset and level generators (level maps, path checker, sprite/tile/sound builders) |
+| `deploy/web/` | Web build: nginx image, kind cluster and Kubernetes manifests, deploy script |
 | `art_src/` | Original source art and map paintings |
 | `docs/screenshots/` | Screenshots of the game with the full art (for this README) |
 

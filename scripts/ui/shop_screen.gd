@@ -11,6 +11,8 @@ extends Control
 ## Everyone is done; time to leave.
 signal finished
 
+## While a shop is open it sits in this group (the touch controls show its sell and tab buttons then).
+const GROUP := &"shop_screen"
 const PROMPT := "A CHOOSE   LB RB TAB   X SELL   B LEAVE"
 const GAP := 16.0
 
@@ -18,6 +20,7 @@ var _columns: Array[ShopColumn] = []
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE

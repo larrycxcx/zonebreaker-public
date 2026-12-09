@@ -56,6 +56,8 @@ Each stage has six enemy types of its own, and every stage after the first adds 
 - **Content scanning**: content (stages, characters, shop items) is discovered by scanning folders, so
   new content can be dropped in without code changes.
 - **Public build**: the public repository runs without the licensed art.
+- **Web build**: browser export served by nginx on a local Kubernetes (kind) cluster, with on-screen
+  touch controls for phones and tablets.
 
 ---
 
