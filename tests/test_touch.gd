@@ -211,6 +211,38 @@ func test_the_pause_button_pauses() -> void:
 	controls_off()
 
 
+func test_the_fullscreen_button_asks_on_release() -> void:
+	# Browsers only grant full screen right after a tap ends, so the switch happens when the finger lifts
+	await start()
+	var before := TouchControls.fullscreen_requests
+	touch(3, TouchControls.FULLSCREEN_AT)
+	await frames(2)
+	check("nothing happens while the finger is down", TouchControls.fullscreen_requests == before)
+	check("and no game action is pressed for it", not Input.is_action_pressed(&"pause")
+		and not Input.is_action_pressed(&"jump"))
+	touch(3, Vector2.ZERO, false)
+	await frames(2)
+	check("lifting the finger asks for full screen once", TouchControls.fullscreen_requests == before + 1,
+		str(TouchControls.fullscreen_requests - before))
+	check("the stage is not paused by it", not tree.paused)
+	controls_off()
+
+
+func test_the_fullscreen_button_is_there_in_menus_too() -> void:
+	await start(false)
+	check("menus use the menu set", TouchControls.mode == TouchControls.Mode.MENU)
+	var before := TouchControls.fullscreen_requests
+	touch(3, TouchControls.FULLSCREEN_AT)
+	await frames(1)
+	touch(3, Vector2.ZERO, false)
+	await frames(1)
+	check("the full-screen button works on a menu", TouchControls.fullscreen_requests == before + 1)
+	check("the full-screen and pause buttons do not overlap",
+		TouchControls.FULLSCREEN_AT.distance_to(TouchControls.PAUSE_AT)
+			> TouchControls.FULLSCREEN_RADIUS + TouchControls.PAUSE_RADIUS + 2.0 * TouchControls.TOUCH_SLACK)
+	controls_off()
+
+
 # ---------------------------------------------------------------- Modes
 
 func test_play_and_menu_sets() -> void:

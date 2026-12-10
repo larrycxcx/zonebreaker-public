@@ -12,7 +12,8 @@ extends CanvasLayer
 ##   a word where it fits inside the circle, otherwise an icon (drawn, so the public build without art has them too).
 ##   While playing: JUMP, FIRE, swap weapon, ultimate, run, prone. In menus: OK and BACK, plus delete on the save
 ##   list, and sell and previous / next tab in the shop. Buttons that do nothing on the current screen are hidden.
-## - Top right, while playing: a pause button.
+## - Top right, while playing: a pause button. Next to it, on every screen: a full-screen toggle (browsers only
+##   go full screen in answer to a tap, so this is the way in on a phone; hidden on iPhone, whose Safari cannot).
 ##
 ## They show up only when a touch screen is there, hide as soon as a key or a gamepad is used, and come back on the
 ## next touch. On a desktop without a touch screen nothing ever appears, so the original game is untouched.
@@ -72,6 +73,10 @@ const SHOP_SET := [
 ]
 const PAUSE_AT := Vector2(616, 24)
 const PAUSE_RADIUS := 14.0
+const FULLSCREEN_AT := Vector2(572, 24)
+const FULLSCREEN_RADIUS := 14.0
+## What a finger on the full-screen button holds (not an input action, so nothing is pressed for it).
+const FULLSCREEN := &"__fullscreen"
 ## A touch also counts if it lands a little outside the drawn circle: fingers are not precise.
 const TOUCH_SLACK := 6.0
 
@@ -83,6 +88,8 @@ const RIM := Color(1, 1, 1, 0.45)
 static var forced: Variant = null
 
 var mode := Mode.PLAY
+## How many times the full-screen button asked to switch (tests read it: headless has no window to switch).
+var fullscreen_requests := 0
 ## The set of buttons on screen now (one of the `*_SET` constants).
 var _set: Array = PLAY_SET
 
@@ -178,6 +185,10 @@ func _physics_process(_delta: float) -> void:
 func _grab(index: int, at: Vector2) -> void:
 	if not _shown:
 		return
+	if offers_fullscreen() and at.distance_to(FULLSCREEN_AT) <= FULLSCREEN_RADIUS + TOUCH_SLACK:
+		_fingers[index] = FULLSCREEN
+		_pad.queue_redraw()
+		return
 	if mode == Mode.PLAY and at.distance_to(PAUSE_AT) <= PAUSE_RADIUS + TOUCH_SLACK:
 		_fingers[index] = &"pause"
 		_press(&"pause")
@@ -206,6 +217,10 @@ func _let_go(index: int) -> void:
 		_stick_offset = Vector2.ZERO
 		_stick_origin = STICK_HOME
 		_apply_stick()
+	elif held == FULLSCREEN:
+		# On the release, not the press: browsers only grant full screen right after a "user activation",
+		# and a touch counts as one when the finger lifts (touchend), not when it lands.
+		toggle_fullscreen()
 	else:
 		_release(held as StringName)
 	_pad.queue_redraw()
@@ -282,6 +297,25 @@ func _buttons_for(current: Mode) -> Array:
 	return MENU_SET
 
 
+## Whether the full-screen button is offered: iPhone Safari has no full-screen mode for pages, so the button would do nothing there.
+func offers_fullscreen() -> bool:
+	return not MainMenu.on_iphone
+
+
+static func is_fullscreen() -> bool:
+	var now := DisplayServer.window_get_mode()
+	return now == DisplayServer.WINDOW_MODE_FULLSCREEN or now == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
+
+
+## Switch full screen on or off. Menus call it too (desktop browsers have no touch controls, so the title and
+## pause menus offer FULL SCREEN there). Browsers only allow it right after a tap, click or key press.
+func toggle_fullscreen() -> void:
+	fullscreen_requests += 1
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if is_fullscreen()
+		else DisplayServer.WINDOW_MODE_FULLSCREEN)
+	_pad.queue_redraw()
+
+
 func _is_other_device(event: InputEvent) -> bool:
 	if event is InputEventKey or event is InputEventJoypadButton:
 		return event.is_pressed()
@@ -319,6 +353,9 @@ func _draw_pad() -> void:
 	if mode == Mode.PLAY:
 		_circle(PAUSE_AT, PAUSE_RADIUS, _held.has(&"pause"))
 		_draw_icon("pause", PAUSE_AT, PAUSE_RADIUS * 0.5)
+	if offers_fullscreen():
+		_circle(FULLSCREEN_AT, FULLSCREEN_RADIUS, _fingers.values().has(FULLSCREEN))
+		_draw_icon("shrink" if is_fullscreen() else "expand", FULLSCREEN_AT, FULLSCREEN_RADIUS * 0.5)
 	_pad.draw_circle(_stick_origin, STICK_RADIUS, FILL)
 	_pad.draw_arc(_stick_origin, STICK_RADIUS, 0.0, TAU, 48, RIM, 1.0)
 	_circle(_stick_origin + _stick_offset, KNOB_RADIUS, _fingers.values().has("stick"))
@@ -364,6 +401,13 @@ func _draw_icon(icon: String, at: Vector2, size: float) -> void:
 			_pad.draw_line(at + Vector2(0, -size * 0.55), at + Vector2(0, size * 0.55), ink, w)
 			_pad.draw_arc(at + Vector2(0, -size * 0.15), size * 0.28, PI * 0.1, PI * 1.5, 10, ink, w)
 			_pad.draw_arc(at + Vector2(0, size * 0.18), size * 0.28, PI * 1.1, PI * 2.5, 10, ink, w)
+		"expand", "shrink":  # four corner brackets, pointing out (go full screen) or in (leave it)
+			var arm := size * 0.5
+			for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				var tip := at + corner * size * (0.9 if icon == "expand" else 0.35)
+				var back := -corner if icon == "expand" else corner
+				_pad.draw_polyline(PackedVector2Array([tip + Vector2(back.x * arm, 0), tip,
+					tip + Vector2(0, back.y * arm)]), ink, w)
 		"delete":  # a bin: lid, body, two ribs
 			_pad.draw_line(at + Vector2(-size * 0.8, -size * 0.6), at + Vector2(size * 0.8, -size * 0.6), ink, w)
 			_pad.draw_line(at + Vector2(-size * 0.25, -size * 0.85), at + Vector2(size * 0.25, -size * 0.85), ink, w)

@@ -55,6 +55,11 @@ var _setup: SetupScreen
 ## True in the browser build. A web page may not close the tab the player opened, so the title has no QUIT there
 ## (the player just closes the tab). A static variable so tests, which always run on the desktop, can switch it.
 static var on_web := OS.has_feature("web")
+## True in the browser on a phone or tablet. The touch controls drive player 1 only, so there is no 2 PLAYERS row there.
+static var on_phone := OS.has_feature("web_android") or OS.has_feature("web_ios")
+## True on an iPhone: its Safari cannot put a page full screen, so FULL SCREEN is not offered there.
+static var on_iphone := OS.has_feature("web_ios")
+const FULL_SCREEN := "FULL SCREEN"
 
 var _row_labels: Array[Array] = []
 var _scroll_mark: Label
@@ -177,8 +182,8 @@ func _show(page_: Page) -> void:
 			for level in _unlocked():
 				names.append("%d  %s" % [Catalog.index_of(level) + 1, level.display_name])
 			_lay_out(names, screen, 130.0, "A CHOOSE    B BACK")
-			# The cursor rests on the furthest stage = "carry on from last time"; move up to replay earlier ones
-			_menu.index = maxi(0, names.size() - 1)
+			# The cursor starts on the first stage; move down for later ones
+			_menu.index = 0
 	# The menu is added in `_ready` and each page's windows are added later — **later additions are drawn on top**,
 	# so without moving it the gold selection box would be covered by the window and you could not see where the cursor is.
 	_body.move_child(_menu, -1)
@@ -191,11 +196,22 @@ func _screen() -> Vector2:
 
 
 ## The title page's choices: QUIT only where the game can actually quit (not in a browser).
+## In a browser that row is FULL SCREEN instead: a desktop browser has no touch controls, so this is its way in
+## (the menu confirm is a key press or click, which browsers accept as the gesture full screen needs).
 static func title_items() -> Array[String]:
-	var items: Array[String] = ["1 PLAYER", "2 PLAYERS"]
+	var items: Array[String] = ["1 PLAYER"]
+	if not on_phone:
+		items.append("2 PLAYERS")
 	if not on_web:
 		items.append("QUIT")
+	elif offers_fullscreen():
+		items.append(FULL_SCREEN)
 	return items
+
+
+## Whether menus offer FULL SCREEN: in a browser that can actually do it (not iPhone Safari).
+static func offers_fullscreen() -> bool:
+	return on_web and not on_iphone
 
 
 func _draw_title(screen: Vector2) -> void:
@@ -326,6 +342,9 @@ func _on_chosen(index: int) -> void:
 		Page.TITLE:
 			if title_items()[index] == "QUIT":
 				get_tree().quit()
+				return
+			if title_items()[index] == FULL_SCREEN:
+				TouchControls.toggle_fullscreen()
 				return
 			Session.set_player_count(index + 1)
 			# **The pad that made this press is player 1**, the other connected ones follow in order.

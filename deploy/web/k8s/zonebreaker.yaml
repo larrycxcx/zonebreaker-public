@@ -27,6 +27,11 @@ spec:
           imagePullPolicy: Never
           ports:
             - containerPort: 8080
+            - containerPort: 8443
+          volumeMounts:
+            - name: tls
+              mountPath: /etc/nginx/tls
+              readOnly: true
           readinessProbe:
             httpGet:
               path: /healthz
@@ -44,6 +49,11 @@ spec:
             limits:
               cpu: 200m
               memory: 128Mi
+      volumes:
+        # Self-signed certificate created by deploy.ps1 (never committed).
+        - name: tls
+          secret:
+            secretName: zonebreaker-tls
 ---
 apiVersion: v1
 kind: Service
@@ -55,6 +65,11 @@ spec:
   selector:
     app: zonebreaker-web
   ports:
-    - port: 80
+    - name: http
+      port: 80
       targetPort: 8080
       nodePort: 30090
+    - name: https
+      port: 443
+      targetPort: 8443
+      nodePort: 30443

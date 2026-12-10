@@ -63,11 +63,46 @@ func test_the_title_asks_how_many_are_playing() -> void:
 	check("and it is the first seat's turn", menu.seat() == 0)
 
 
+func test_a_phone_offers_only_one_player() -> void:
+	# The touch controls drive player 1 only, so a phone has no 2 PLAYERS row
+	MainMenu.on_web = true
+	MainMenu.on_phone = true
+	await open_menu()
+	var items: Array = menu._menu._items
+	check("on a phone the title is 1 PLAYER and FULL SCREEN", items == ["1 PLAYER", "FULL SCREEN"], str(items))
+	var before := TouchControls.fullscreen_requests
+	await choose(1)
+	check("the second row is full screen, not two players", TouchControls.fullscreen_requests == before + 1
+		and menu.page() == MainMenu.Page.TITLE, str(menu.page()))
+	await choose(0)
+	MainMenu.on_web = false
+	MainMenu.on_phone = false
+	check("the first row starts a one-player game", menu.page() == MainMenu.Page.SOURCE
+		and Session.player_count == 1, "%d players" % Session.player_count)
+
+
+func test_an_iphone_offers_no_full_screen() -> void:
+	# iPhone Safari cannot put a page full screen, so the row would do nothing
+	MainMenu.on_web = true
+	MainMenu.on_phone = true
+	MainMenu.on_iphone = true
+	await open_menu()
+	var items: Array = menu._menu._items
+	MainMenu.on_web = false
+	MainMenu.on_phone = false
+	MainMenu.on_iphone = false
+	check("on an iPhone the title is just 1 PLAYER", items == ["1 PLAYER"], str(items))
+
+
 func test_the_web_build_has_no_quit() -> void:
 	MainMenu.on_web = true
 	await open_menu()
 	var items: Array = menu._menu._items
-	check("in a browser the title has only the two player choices", items == ["1 PLAYER", "2 PLAYERS"], str(items))
+	check("in a browser QUIT gives way to FULL SCREEN", items == ["1 PLAYER", "2 PLAYERS", "FULL SCREEN"], str(items))
+	var before := TouchControls.fullscreen_requests
+	await choose(2)
+	check("choosing it asks for full screen", TouchControls.fullscreen_requests == before + 1)
+	check("and stays on the title page", menu.page() == MainMenu.Page.TITLE, str(menu.page()))
 	await choose(1)
 	MainMenu.on_web = false
 	check("and the last row still starts a two-player game", menu.page() == MainMenu.Page.SOURCE
@@ -907,6 +942,7 @@ func test_every_stage_is_listed_while_the_unlock_switch_is_on() -> void:
 	await press(&"jump")
 	check("setup: the stage list is up", menu.page() == MainMenu.Page.STAGE)
 	var listed := menu._unlocked()
+	check("the cursor starts on the first stage", menu._menu.index == 0, str(menu._menu.index))
 	check("a brand new character can still pick any stage",
 		listed.size() == Catalog.levels().size(),
 		"%d / %d, the character only unlocked %d stages"

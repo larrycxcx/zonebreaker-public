@@ -15,6 +15,8 @@ const ITEMS: Array[String] = ["RESUME", "SKILLS", "MAIN MENU"]
 const RESUME := 0
 const SKILLS := 1
 const MAIN_MENU := 2
+## Only in a browser (see `MainMenu.title_items()`): desktop browsers have no touch controls to go full screen with.
+const FULL_SCREEN := 3
 ## Which scene "back to the main menu" goes to.
 const MENU_SCENE := "res://scenes/ui/main_menu.tscn"
 
@@ -38,7 +40,9 @@ func _ready() -> void:
 	var screen := Vector2(
 		ProjectSettings.get_setting("display/window/size/viewport_width", 640),
 		ProjectSettings.get_setting("display/window/size/viewport_height", 360))
-	var box := Rect2(screen.x / 2.0 - 128.0, 96.0, 256.0, 160.0)
+	# The window grows a row for each item past the usual three (FULL SCREEN in a browser), so it stays inside the frame
+	var extra := (items().size() - ITEMS.size()) * MenuList.ROW_HEIGHT
+	var box := Rect2(screen.x / 2.0 - 128.0, 96.0 - extra / 2.0, 256.0, 160.0 + extra)
 	_window = UiKit.window(box)
 	_root.add_child(_window)
 	_title = UiKit.label("PAUSED", Rect2(box.position + Vector2(0, 22.0), Vector2(box.size.x, 30.0)),
@@ -46,11 +50,19 @@ func _ready() -> void:
 	_root.add_child(_title)
 	_menu = MenuList.new()
 	_root.add_child(_menu)
-	_menu.build(ITEMS, box.size.x)
+	_menu.build(items(), box.size.x)
 	_menu.position = box.position + Vector2(0, 74.0)
 	_menu.chosen.connect(_on_chosen)
 	_menu.cancelled.connect(close)
 	_root.hide()
+
+
+## The menu rows: ITEMS, plus FULL SCREEN in a browser.
+static func items() -> Array[String]:
+	var rows: Array[String] = ITEMS.duplicate()
+	if MainMenu.offers_fullscreen():
+		rows.append(MainMenu.FULL_SCREEN)
+	return rows
 
 
 func is_open() -> bool:
@@ -106,6 +118,8 @@ func _on_chosen(index: int) -> void:
 			_open_skills()
 		MAIN_MENU:
 			_to_main_menu()
+		FULL_SCREEN:
+			TouchControls.toggle_fullscreen()
 
 
 func _show_menu() -> void:

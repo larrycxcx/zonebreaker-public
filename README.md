@@ -98,8 +98,10 @@ The project starts on the main menu (`scenes/ui/main_menu.tscn`).
 On a touch screen (phones and tablets, in the web build) on-screen controls appear: a floating stick on
 the left for moving and aiming, and buttons on the right labelled with what they do — JUMP and FIRE,
 plus icons for switching weapon, ultimate, sprint and prone, and a pause button. In menus they turn
-into OK and BACK, with delete on the save list and sell / tab buttons in the shop. They hide as soon
+into OK and BACK, with delete on the save list and sell / tab buttons in the shop. A full-screen button
+sits next to pause (not on iPhone, whose Safari cannot put a page full screen). They hide as soon
 as a keyboard or gamepad is used, and never show on a desktop without a touch screen.
+The touch controls drive one player, so on a phone the title offers 1 PLAYER only.
 
 ### Web build
 
@@ -107,6 +109,15 @@ The game also runs in the browser. `deploy/web/deploy.ps1` exports it, builds an
 deploys it to a local [kind](https://kind.sigs.k8s.io/) cluster at http://localhost:8090 — see
 [deploy/web/README.md](deploy/web/README.md). It needs the Godot export templates, Docker, `kind`
 and `kubectl`.
+
+- **On the LAN** (e.g. from a phone) it is served over HTTPS on port 8443 with a self-signed certificate:
+  the Godot web build only starts in a secure context, and plain HTTP to a LAN address is not one.
+- **Full screen**: browsers allow it only right after a click, tap or key press, so the player asks for it —
+  FULL SCREEN on the title screen and in the pause menu, or the touch button. The export is also a PWA:
+  added to the home screen it opens full screen in landscape (the way to go full screen on iPhone).
+- **Two players** work in a desktop browser with two gamepads, or one gamepad and the keyboard
+  (whoever picks 2 PLAYERS on a gamepad is player 1; the keyboard player uses the player 2 keys).
+  Browsers only report a gamepad after one of its buttons has been pressed.
 
 ## Tests
 

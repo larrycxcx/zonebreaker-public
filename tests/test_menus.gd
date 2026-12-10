@@ -43,6 +43,38 @@ func test_pausing_stops_the_level() -> void:
 	check("backing out closes it", not menu().is_open() and not tree.paused)
 
 
+func test_the_browser_build_offers_full_screen_when_paused() -> void:
+	# Desktop browsers have no touch controls, so the pause menu is where they find full screen
+	await reset_scene()
+	check("a desktop build has no FULL SCREEN row", not PauseMenu.items().has(MainMenu.FULL_SCREEN))
+	var usual_gap := _gap_below_last_row()
+	MainMenu.on_web = true
+	await reset_scene()
+	MainMenu.on_web = false
+	var list: MenuList = menu()._menu
+	check("in a browser it is the last row", list._items == ["RESUME", "SKILLS", "MAIN MENU", "FULL SCREEN"],
+		str(list._items))
+	check("the window grows so the extra row has the usual room below it",
+		is_equal_approx(_gap_below_last_row(), usual_gap), "%.0f vs %.0f" % [_gap_below_last_row(), usual_gap])
+	await tap(&"pause")
+	for i in PauseMenu.FULL_SCREEN:
+		await tap(&"aim_down")
+	check("setup: the cursor is on it", list.index == PauseMenu.FULL_SCREEN, str(list.index))
+	var before := TouchControls.fullscreen_requests
+	await tap(&"jump")
+	check("choosing it asks for full screen", TouchControls.fullscreen_requests == before + 1)
+	check("and the game stays paused", menu().is_open() and tree.paused)
+	await tap(&"cancel")
+
+
+## Space between the bottom of the pause menu's last row and the bottom of its window.
+func _gap_below_last_row() -> float:
+	var list: MenuList = menu()._menu
+	var frame: Control = menu()._window
+	var last := list.highlight_box(list._items.size() - 1)
+	return frame.position.y + frame.size.y - (list.position.y + last.end.y)
+
+
 func test_a_closed_menu_does_not_listen() -> void:
 	# A pitfall we hit: hiding the menu only checked `visible` (a node's own switch, still true when a parent is hidden),
 	# so it kept taking keys while not paused — pressing "down down A" in the game picked QUIT and the whole process exited.
