@@ -178,12 +178,17 @@ func _show(page_: Page) -> void:
 			_setup.cancelled.connect(_back_to_source)
 		Page.STAGE:
 			_heading("SELECT STAGE", screen)
+			# Every stage is listed so players can see what lies ahead; the ones not reached yet are greyed out
 			var names: Array[String] = []
-			for level in _unlocked():
+			for level in Catalog.levels():
 				names.append("%d  %s" % [Catalog.index_of(level) + 1, level.display_name])
 			_lay_out(names, screen, 130.0, "A CHOOSE    B BACK")
 			# The cursor starts on the first stage; move down for later ones
 			_menu.index = 0
+			var locked: Array[int] = []
+			for i in range(_unlocked().size(), names.size()):
+				locked.append(i)
+			_menu.greyed = locked
 	# The menu is added in `_ready` and each page's windows are added later — **later additions are drawn on top**,
 	# so without moving it the gold selection box would be covered by the window and you could not see where the cursor is.
 	_body.move_child(_menu, -1)
@@ -376,9 +381,10 @@ func _on_chosen(index: int) -> void:
 			_doomed = null
 			_show(Page.LOAD_LIST)
 		Page.STAGE:
-			var picked := _unlocked()
-			if index < picked.size():
-				start_game(picked[index])
+			# Locked stages are greyed, so `MenuList` never reports them; checked again here all the same
+			var open := _unlocked()
+			if index < open.size():
+				start_game(open[index])
 
 
 func _on_cancelled() -> void:
@@ -420,9 +426,9 @@ func _unlocked() -> Array[LevelInfo]:
 	return all.slice(0, clampi(reached, 1, all.size()))
 
 
-## Characters are all set up: with only one stage unlocked start right away, ask only when there is a choice.
+## Characters are all set up: show the stage list (locked stages included, greyed). Only a game with a single stage starts right away.
 func _after_setup() -> void:
-	if _unlocked().size() <= 1:
+	if Catalog.levels().size() <= 1:
 		start_game(Catalog.first_level())
 		return
 	_show(Page.STAGE)

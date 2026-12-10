@@ -931,24 +931,60 @@ func test_backing_out_of_the_stage_list_returns_to_setup() -> void:
 	check("and nothing was started", tree.current_scene == null, str(tree.current_scene))
 
 
-func test_every_stage_is_listed_while_the_unlock_switch_is_on() -> void:
-	# The project setting `game/unlock_all_levels`: when on, stage select lists every stage regardless of progress.
-	# While making stages you need to jump to any stage to try it — **turn it off before release**.
-	check("the switch is on while levels are being built",
-		ProjectSettings.get_setting("game/unlock_all_levels", false), "remember to turn it off before release")
+## Set up one new character, give it this much progress, and open the stage list.
+func open_stage_list(reached: int) -> void:
 	await reach_setup(1)
+	Progress.of(0).reached = reached
 	var column: SetupColumn = menu.setup().columns()[0]
 	await at_foot(column, SetupColumn.Foot.ACCEPT)
 	await press(&"jump")
-	check("setup: the stage list is up", menu.page() == MainMenu.Page.STAGE)
-	var listed := menu._unlocked()
+
+
+func test_the_unlock_switch_is_off_for_release() -> void:
+	# The project setting `game/unlock_all_levels` lets a level designer pick any stage; players must play them in order
+	check("the unlock-all switch is off", not ProjectSettings.get_setting("game/unlock_all_levels", false),
+		"it unlocks every stage for every player")
+
+
+func test_a_new_character_sees_every_stage_but_can_only_pick_the_first() -> void:
+	await open_stage_list(1)
+	check("the stage list is up even with one stage open", menu.page() == MainMenu.Page.STAGE, str(menu.page()))
+	var rows: Array = menu._menu._items
+	check("every stage is listed", rows.size() == Catalog.levels().size(),
+		"%d / %d" % [rows.size(), Catalog.levels().size()])
 	check("the cursor starts on the first stage", menu._menu.index == 0, str(menu._menu.index))
-	check("a brand new character can still pick any stage",
-		listed.size() == Catalog.levels().size(),
-		"%d / %d, the character only unlocked %d stages"
-			% [listed.size(), Catalog.levels().size(), Progress.of(0).reached])
-	check("setup: this character really has not unlocked them all",
-		Progress.of(0).reached < Catalog.levels().size(), str(Progress.of(0).reached))
+	var expected: Array[int] = []
+	for i in range(1, rows.size()):
+		expected.append(i)
+	check("all the others are greyed out", menu._menu.greyed == expected, str(menu._menu.greyed))
+	await press_here(&"aim_down")
+	check("the cursor cannot move onto a locked stage", menu._menu.index == 0, str(menu._menu.index))
+
+
+func test_progress_opens_stages_in_order() -> void:
+	await open_stage_list(3)
+	check("the first three can be chosen, the rest are greyed",
+		not menu._menu.greyed.has(2) and menu._menu.greyed.has(3), str(menu._menu.greyed))
+	for i in 2:
+		await press_here(&"aim_down")
+	check("the cursor reaches the third stage", menu._menu.index == 2, str(menu._menu.index))
+	await press_here(&"aim_down")
+	check("and wraps past the locked ones back to the first", menu._menu.index == 0, str(menu._menu.index))
+
+
+func test_choosing_a_locked_stage_does_nothing() -> void:
+	await open_stage_list(1)
+	menu._menu.index = 1         # forced onto a locked row (the keys never get there)
+	await press_here(&"jump")
+	check("nothing starts", tree.current_scene == null, str(tree.current_scene))
+	check("still on the stage list", menu.page() == MainMenu.Page.STAGE, str(menu.page()))
+
+
+func test_the_unlock_switch_opens_every_stage() -> void:
+	ProjectSettings.set_setting("game/unlock_all_levels", true)
+	await open_stage_list(1)
+	ProjectSettings.set_setting("game/unlock_all_levels", false)
+	check("with the switch on nothing is greyed", menu._menu.greyed.is_empty(), str(menu._menu.greyed))
 
 
 func test_finishing_the_last_seat_starts_the_level() -> void:

@@ -52,7 +52,8 @@ Each stage has six enemy types of its own, and every stage after the first adds 
 - **Generated levels**: levels are generated from grid maps by a path checker, which proves every stage
   can be completed and that the forced detours really are forced.
 - **Map painter**: a pixel-image tool for drawing level segments by hand.
-- **Stage flow**: stage clear, results screen, stage unlocks and stage select.
+- **Stage flow**: stage clear, results screen, stage unlocks and stage select (every stage is listed;
+  the ones not reached yet are greyed out).
 - **Content scanning**: content (stages, characters, shop items) is discovered by scanning folders, so
   new content can be dropped in without code changes.
 - **Public build**: the public repository runs without the licensed art.
@@ -92,8 +93,7 @@ Notes:
   - Replacements for the few sound effects that still use 8-bit placeholders: jump, stamina, downed
     and revive, hammer smash, boss enrage.
   - Music for the stages whose packs ship without a track.
-- **Windows export**: build presets, leave the test suite out of the package, and turn off the
-  "all stages unlocked" development switch.
+- **Windows export**: build presets, and leave the test suite out of the package.
 - **Release pass**: balance playthrough of all stages, first-time player experience, settings menu
   (volume, controls).
 

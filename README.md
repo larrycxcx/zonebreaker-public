@@ -63,7 +63,8 @@ and what comes next.
   progression per player, per-player gamepad assignment.
 - **Swappable skin packs**: all visuals, effects, music and sound go through a skin-pack layer, so
   swapping art never changes game rules (enforced by tests).
-- **Character roster saves**, three playable characters, stage select and unlocks.
+- **Character roster saves**, three playable characters, stage select and unlocks
+  (every stage is listed, the ones not reached yet greyed out).
 - **Plays in the browser**: a web build served from a local Kubernetes cluster, with on-screen touch
   controls on phones and tablets.
 

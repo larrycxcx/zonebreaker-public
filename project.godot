@@ -36,7 +36,7 @@ window/stretch/mode="viewport"
 [game]
 
 skin="res://skins/cyberpunk/cyberpunk_skin.tres"
-unlock_all_levels=true
+unlock_all_levels=false
 
 [input]
 
