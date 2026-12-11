@@ -106,13 +106,14 @@ The touch controls drive one player, so on a phone the title offers 1 PLAYER onl
 
 ### Web build
 
-The game also runs in the browser. `deploy/web/deploy.ps1` exports it, builds an nginx image and
-deploys it to a local [kind](https://kind.sigs.k8s.io/) cluster at http://localhost:8090 — see
-[deploy/web/README.md](deploy/web/README.md). It needs the Godot export templates, Docker, `kind`
-and `kubectl`.
+The game also runs in the browser. `make deploy` exports it, builds an nginx image and deploys it
+to the shared local Kubernetes cluster of the [platform](https://github.com/larrycxcx/platform)
+repository, at http://zonebreaker.localhost:8088 — see [deploy/README.md](deploy/README.md).
+It needs the Godot export templates, Docker, `kubectl` and the platform's cluster (`make up` there).
 
-- **On the LAN** (e.g. from a phone) it is served over HTTPS on port 8443 with a self-signed certificate:
-  the Godot web build only starts in a secure context, and plain HTTP to a LAN address is not one.
+- **On the LAN** (e.g. from a phone) it is served over HTTPS through the platform's LAN mode, at
+  `https://zonebreaker.<lan-ip-with-dashes>.sslip.io:8443`: the Godot web build only starts in a
+  secure context, and plain HTTP to a LAN address is not one.
 - **Full screen**: browsers allow it only right after a click, tap or key press, so the player asks for it —
   FULL SCREEN on the title screen and in the pause menu, or the touch button. The export is also a PWA:
   added to the home screen it opens full screen in landscape (the way to go full screen on iPhone).
@@ -149,7 +150,7 @@ failure, and each test has a 60-second watchdog.
 | `progression/` | Balance data (`balance.tres`) |
 | `skins/<pack>/` | Skin packs: sprites, tiles, effects, HUD, music, sound |
 | `tools/` | Python asset and level generators (level maps, path checker, sprite/tile/sound builders) |
-| `deploy/web/` | Web build: nginx image, kind cluster and Kubernetes manifests, deploy script |
+| `deploy/` | Web build: nginx image (`web/`), Kubernetes manifests (`k8s/`), quota check; driven by the `Makefile` |
 | `art_src/` | Original source art and map paintings |
 | `docs/screenshots/` | Screenshots of the game with the full art (for this README) |
 

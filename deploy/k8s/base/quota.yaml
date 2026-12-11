@@ -1,0 +1,31 @@
+# Platform SPEC §8. Sized for the worst moment of a rollout: two replicas, plus the surge pod,
+# plus an old pod still terminating = four pods. Each requests 20m / 32Mi with limits
+# 120m / 128Mi, so 80m / 128Mi requested and 480m / 512Mi as limits.
+# Memory limits are exactly at the quota: a sidecar or a larger memory limit needs a quota change
+# first (here and in the platform SPEC). `make check` recomputes this.
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: zonebreaker
+  namespace: zonebreaker
+spec:
+  hard:
+    requests.cpu: 100m
+    requests.memory: 128Mi
+    limits.cpu: 500m
+    limits.memory: 512Mi
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: defaults
+  namespace: zonebreaker
+spec:
+  limits:
+    - type: Container
+      defaultRequest:
+        cpu: 20m
+        memory: 32Mi
+      default:
+        cpu: 120m
+        memory: 128Mi

@@ -50,14 +50,18 @@ static func number(value: int) -> String:
 	if value < 1000:
 		return str(value)
 	if value < 1000000:
-		var thousands := value / 1000.0
-		if thousands < 10.0 and not is_equal_approx(thousands, roundf(thousands)):
-			return "%.1fK" % thousands
-		return "%dK" % roundi(thousands)
-	var millions := value / 1000000.0
-	if millions < 10.0 and not is_equal_approx(millions, roundf(millions)):
-		return "%.1fM" % millions
-	return "%dM" % roundi(millions)
+		return _short(value, 1000, "K")
+	return _short(value, 1000000, "M")
+
+
+## One decimal below ten units (1.3K), whole units above (13K), rounding halves up.
+## Integer arithmetic on purpose: "%.1f" uses the C library's printf, which rounds 1.25 to "1.3"
+## on Windows but to "1.2" on Linux (round half to even), so the same number read differently per platform.
+static func _short(value: int, unit: int, suffix: String) -> String:
+	var tenths := (value * 10 + unit / 2) / unit
+	if tenths < 100 and tenths % 10 != 0:
+		return "%d.%d%s" % [tenths / 10, tenths % 10, suffix]
+	return "%d%s" % [(value + unit / 2) / unit, suffix]
 
 
 static func font(size := TEXT_SIZE) -> Font:

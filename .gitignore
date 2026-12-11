@@ -17,5 +17,5 @@ art_src/maps/preview/
 CLAUDE.md
 AGENTS.md
 
-# Web export output (deploy/web/deploy.ps1)
+# Web export output (make export)
 /build/

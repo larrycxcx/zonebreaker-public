@@ -1,0 +1,19 @@
+# The cloud cluster (platform SPEC §10). An empty shell until the cloud phase: the domain and the
+# GHCR owner are placeholders.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+images:
+  - name: zonebreaker-web
+    newName: ghcr.io/OWNER/zonebreaker-web
+    newTag: unset   # `make deploy` replaces it with the git sha
+patches:
+  - target:
+      kind: HTTPRoute
+      name: zonebreaker-web
+    patch: |
+      - op: replace
+        path: /spec/hostnames
+        value:
+          - zonebreaker.example.com

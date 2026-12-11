@@ -1,0 +1,117 @@
+# CI per the platform SPEC §9: tests and rule checks, a deploy smoke test on a throwaway k3d
+# cluster made by the platform's own `make up`, and an arm64 build. Runs on main only, to save
+# the private repository's minutes.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: 4.7.2
+  PLATFORM_REF: v0.2.1
+  K3D_VERSION: v5.9.0
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/godot
+        with:
+          version: ${{ env.GODOT_VERSION }}
+      - name: Import the project
+        # Twice: the first pass registers class_name scripts, the second resolves what used them
+        run: |
+          godot --headless --path . --import || true
+          godot --headless --path . --import
+      - name: Behaviour tests
+        run: godot --headless --path . --script res://tests/run_tests.gd
+      - uses: actions/checkout@v4
+        with:
+          repository: larrycxcx/platform
+          ref: ${{ env.PLATFORM_REF }}
+          path: platform
+      - name: Platform rules and quota fit
+        run: |
+          python3 -c "import yaml" 2>/dev/null || python3 -m pip install --user pyyaml
+          make check PLATFORM_DIR=platform
+
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/godot
+        with:
+          version: ${{ env.GODOT_VERSION }}
+          templates: true
+      - name: Import and export for the web
+        run: |
+          godot --headless --path . --import || true
+          godot --headless --path . --import
+          make export GODOT=godot
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: build/web
+          retention-days: 3
+
+  deploy-smoke:
+    needs: export
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: web
+          path: build/web
+      - uses: actions/checkout@v4
+        with:
+          repository: larrycxcx/platform
+          ref: ${{ env.PLATFORM_REF }}
+          path: platform
+      - name: Install k3d
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/k3d" "https://github.com/k3d-io/k3d/releases/download/${K3D_VERSION}/k3d-linux-amd64"
+          sudo install -m 0755 "$RUNNER_TEMP/k3d" /usr/local/bin/k3d
+      - name: Platform cluster
+        run: make -C platform up
+      - name: Deploy
+        run: make deploy EXPORT=
+      - name: Through the gateway
+        run: |
+          get() { curl -s -o /dev/null -w '%{http_code} %{content_type}' \
+            --resolve zonebreaker.localhost:8088:127.0.0.1 "http://zonebreaker.localhost:8088$1"; }
+          for i in $(seq 1 30); do [ "$(get /healthz | cut -d' ' -f1)" = 200 ] && break; sleep 2; done
+          test "$(get / | cut -d' ' -f1)" = 200
+          test "$(get /index.wasm)" = "200 application/wasm"
+          test "$(get /index.pck | cut -d' ' -f1)" = 200
+          echo "The game is served through the gateway."
+      - name: Diagnostics on failure
+        if: failure()
+        run: |
+          kubectl --context k3d-apps get pods -A -o wide
+          kubectl --context k3d-apps -n zonebreaker describe pods
+          kubectl --context k3d-apps get events -A --sort-by=.lastTimestamp | tail -40
+
+  arm64:
+    needs: export
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: web
+          path: build/web
+      - name: Build and start the arm64 image
+        run: |
+          docker build --build-context site=build/web -t zonebreaker-web:ci deploy/web
+          docker run -d --name web --read-only --tmpfs /tmp -p 8080:8080 zonebreaker-web:ci
+          for i in $(seq 1 15); do curl -fs http://127.0.0.1:8080/healthz && break; sleep 1; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/index.wasm)" = 200
+          docker exec web uname -m | grep -q aarch64

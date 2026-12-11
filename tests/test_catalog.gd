@@ -182,6 +182,10 @@ func test_big_numbers_are_written_with_k() -> void:
 	check("past ten thousand it rounds off", UiKit.number(12500) == "13K", UiKit.number(12500))
 	check("and six figures too", UiKit.number(153993) == "154K", UiKit.number(153993))
 	check("zero is still zero", UiKit.number(0) == "0", UiKit.number(0))
+	# Rounded in integers: printf's "%.1f" turned 1250 into 1.2K on Linux and 1.3K on Windows
+	check("1999 reads as 2K, not 2.0K", UiKit.number(1999) == "2K", UiKit.number(1999))
+	check("9960 reads as 10K, not 10.0K", UiKit.number(9960) == "10K", UiKit.number(9960))
+	check("millions round the same way", UiKit.number(1250000) == "1.3M", UiKit.number(1250000))
 
 
 func test_the_hud_writes_money_the_short_way() -> void:

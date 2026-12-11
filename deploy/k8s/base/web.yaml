@@ -1,0 +1,104 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: zonebreaker-web
+  namespace: zonebreaker
+  labels:
+    app: zonebreaker-web
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: zonebreaker-web
+  template:
+    metadata:
+      labels:
+        app: zonebreaker-web
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false   # no injected *_PORT variables (platform SPEC §6)
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: web
+          image: zonebreaker-web:unset   # `make deploy` puts in <registry>/zonebreaker-web:<git sha>
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 20
+          lifecycle:
+            # Let the gateway stop sending requests before nginx shuts down
+            preStop:
+              sleep:
+                seconds: 5
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              cpu: 120m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            # nginx-unprivileged keeps its pid file and temp files in /tmp
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 16Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: zonebreaker-web
+  namespace: zonebreaker
+spec:
+  selector:
+    app: zonebreaker-web
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: zonebreaker-web
+  namespace: zonebreaker
+spec:
+  parentRefs:
+    - name: public
+      namespace: gateway
+  hostnames:
+    - zonebreaker.invalid   # replaced by each overlay
+  rules:
+    # The .wasm and .pck are tens of MB; Envoy Gateway cuts every response after 15 s by default,
+    # too short on a slow phone connection (platform SPEC §3.2).
+    - timeouts:
+        request: 300s
+      backendRefs:
+        - name: zonebreaker-web
+          port: 80

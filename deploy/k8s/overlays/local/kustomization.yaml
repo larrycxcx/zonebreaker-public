@@ -1,0 +1,19 @@
+# The local k3d cluster `apps` (platform SPEC §2). `make deploy` adds zonebreaker.<lanDomain>
+# to the route when the platform's LAN mode is on (SPEC §4.1).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+images:
+  - name: zonebreaker-web
+    newName: localhost:5005/zonebreaker-web
+    newTag: unset   # `make deploy` replaces it with the git sha
+patches:
+  - target:
+      kind: HTTPRoute
+      name: zonebreaker-web
+    patch: |
+      - op: replace
+        path: /spec/hostnames
+        value:
+          - zonebreaker.localhost
